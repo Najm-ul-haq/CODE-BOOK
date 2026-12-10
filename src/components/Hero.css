@@ -13,14 +13,136 @@
   overflow: hidden;
   padding: clamp(2rem, 6vw, 6rem);
   isolation: isolate;
-  background-color: #050505;
+  background-color: #000;
+  color: #fff;
+}
+
+.hero::before {
+  position: absolute;
+  z-index: -2;
+  top: 0;
+  right: 0;
+  bottom: -11.5%;
+  left: 0;
   background-image:
-    linear-gradient(180deg, rgb(0 0 0 / 18%) 0%, transparent 42%, rgb(0 0 0 / 10%) 100%),
+    linear-gradient(
+      180deg,
+      rgb(0 0 0 / 18%) 0%,
+      transparent 42%,
+      rgb(0 0 0 / 10%) 100%
+    ),
     url("/hero-bg.webp");
   background-repeat: no-repeat;
-  background-position: center center;
-  background-size: cover, contain;
-  color: #fff;
+  background-position: center bottom;
+  background-size: cover;
+  transform: scale(var(--hero-zoom, 1));
+  transform-origin: center center;
+  will-change: transform;
+  content: "";
+  pointer-events: none;
+}
+
+.hero::after {
+  position: absolute;
+  z-index: -1;
+  bottom: -4%;
+  left: 50%;
+  width: min(92vw, 980px);
+  height: 52vh;
+  background:
+    radial-gradient(
+      34% 72% at 28% 88%,
+      rgb(255 184 68 / 22%) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      38% 82% at 50% 90%,
+      rgb(56 189 248 / 26%) 0%,
+      transparent 74%
+    ),
+    radial-gradient(
+      34% 72% at 72% 88%,
+      rgb(232 121 249 / 22%) 0%,
+      transparent 72%
+    );
+  filter: blur(28px);
+  mix-blend-mode: screen;
+  transform: translate3d(-50%, 0, 0);
+  transform-origin: center bottom;
+  animation: hero-light-wave 7s ease-in-out infinite alternate;
+  content: "";
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@keyframes hero-light-wave {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(-51%, 2%, 0) scale(0.98, 0.96);
+  }
+  50% {
+    opacity: 0.96;
+    transform: translate3d(-49%, -3.5%, 0) scale(1.04, 1.07);
+  }
+  100% {
+    opacity: 0.8;
+    transform: translate3d(-50.5%, -1.5%, 0) scale(1.01, 1.02);
+  }
+}
+
+.hero__particles {
+  position: absolute;
+  z-index: -1;
+  bottom: 6%;
+  left: 50%;
+  width: min(84vw, 820px);
+  height: 62vh;
+  overflow: hidden;
+  opacity: var(--hero-particles-opacity, 1);
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    #000 8%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    #000 8%,
+    #000 82%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.hero__particle {
+  position: absolute;
+  bottom: 0;
+  border-radius: 50%;
+  filter: blur(0.4px);
+  opacity: 0;
+  animation: hero-particle-rise var(--p-dur, 9s) linear var(--p-delay, 0s)
+    infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes hero-particle-rise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.75);
+  }
+  12% {
+    opacity: var(--p-alpha, 0.8);
+  }
+  80% {
+    opacity: calc(var(--p-alpha, 0.8) * 0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--p-drift, 12px), -58vh, 0) scale(1.15);
+  }
 }
 
 .hero__title {
@@ -30,6 +152,9 @@
   align-items: center;
   margin: 0;
   color: #fff;
+  opacity: var(--hero-title-opacity, 1);
+  transform: translate3d(0, var(--hero-title-y, 0px), 0);
+  will-change: transform, opacity;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif;
   font-size: clamp(2.75rem, 6vw, 6rem);
   font-weight: 700;
@@ -57,8 +182,18 @@
     align-items: center;
     justify-content: center;
     padding: 0 1.5rem 14vh;
+    background-color: #050505;
+  }
+
+  .hero::before {
+    bottom: 0;
     background-image:
-      linear-gradient(180deg, rgba(5, 5, 5, 0.4) 0%, transparent 40%, rgba(5, 5, 5, 0.7) 100%),
+      linear-gradient(
+        180deg,
+        rgba(5, 5, 5, 0.4) 0%,
+        transparent 40%,
+        rgba(5, 5, 5, 0.7) 100%
+      ),
       url("/hero-bg-mobile.webp");
     background-position: center bottom;
     background-size: cover;
@@ -82,5 +217,30 @@
 
   .hero__mobile {
     display: block;
+  }
+
+  .hero__particles {
+    bottom: 10%;
+    width: 92vw;
+    height: 48vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before {
+    transform: none;
+  }
+
+  .hero::after {
+    animation: none;
+  }
+
+  .hero__title {
+    opacity: 1;
+    transform: none;
+  }
+
+  .hero__particles {
+    display: none;
   }
 }

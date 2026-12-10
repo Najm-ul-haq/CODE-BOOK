@@ -8,6 +8,22 @@ body,
   max-width: 100%;
   margin: 0;
   overflow-x: clip;
+  touch-action: pan-x pan-y;
+}
+
+*,
+*::before,
+*::after {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+a[href]:not(.project-card):not(.header-brand):not(.header-nav__link),
+a[href]:not(.project-card):not(.header-brand):not(.header-nav__link) * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
 }
 
 html {
@@ -21,14 +37,7 @@ html:has(.project-detail) {
 
 @media (min-width: 769px) and (hover: hover) {
   html.landing-page-active {
-    scroll-snap-type: y mandatory;
-  }
-
-  html.landing-page-active .hero,
-  html.landing-page-active .services,
-  html.landing-page-active .device-contact {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
+    scroll-snap-type: none;
   }
 }
 
@@ -41,14 +50,7 @@ html:has(.project-detail) {
 }
 
 html.landing-page-active {
-  scroll-snap-type: y mandatory;
-}
-
-html.landing-page-active .hero,
-html.landing-page-active .services,
-html.landing-page-active .device-contact {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+  scroll-snap-type: none;
 }
 
 /* Native Hardware Custom Cursor: 0ms latency, 100% responsive OS hardware cursor */
@@ -56,7 +58,9 @@ html.landing-page-active .device-contact {
   html,
   body,
   * {
-    cursor: url("/cursor-default.svg") 2 2, auto;
+    cursor:
+      url("/cursor-default.svg") 2 2,
+      auto;
   }
 
   a,
@@ -78,7 +82,9 @@ html.landing-page-active .device-contact {
   .header-nav__link *,
   .contact-tile,
   .contact-tile * {
-    cursor: url("/cursor-pointer.svg") 2 2, pointer !important;
+    cursor:
+      url("/cursor-pointer.svg") 2 2,
+      pointer !important;
   }
 
   input[type="text"],

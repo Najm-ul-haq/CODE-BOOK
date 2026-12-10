@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CiLocationArrow1 } from "react-icons/ci";
+import usePrefersReducedMotion from "../hooks/usePrefersReducedMotion.js";
 import "./Services.css";
 
 const services = [
@@ -34,7 +35,8 @@ const services = [
       "Helpful features like user login, notifications, and payments",
       "Smooth and reliable performance without frustrating bugs",
     ],
-    solutions: "Customer mobile apps, booking & ordering apps, and app prototypes.",
+    solutions:
+      "Customer mobile apps, booking & ordering apps, and app prototypes.",
   },
   {
     title: "Custom Software Development",
@@ -50,7 +52,8 @@ const services = [
       "Connecting your existing tools so everything works together",
       "Software designed around your team's real daily routine",
     ],
-    solutions: "Management dashboards, client portals, booking systems, and team tools.",
+    solutions:
+      "Management dashboards, client portals, booking systems, and team tools.",
   },
   {
     title: "AI Solutions & Integration",
@@ -66,47 +69,62 @@ const services = [
       "Connecting smart AI tools into your daily apps and website",
       "Simple review controls so you and your team always stay in charge",
     ],
-    solutions: "Customer support chatbots, automatic document helpers, and smart search.",
+    solutions:
+      "Customer support chatbots, automatic document helpers, and smart search.",
   },
 ];
 
 function ServiceCards({ duplicate = false, onSelect }) {
   return (
     <div className="services__group" aria-hidden={duplicate || undefined}>
-      {services.map((service) => (
-        <article className="service-card" key={service.title}>
-          <button
-            className="service-card__trigger"
-            type="button"
-            tabIndex={duplicate ? -1 : undefined}
-            aria-label={`View ${service.title} details`}
-            onClick={(event) => onSelect(service, event)}
-          >
-            <span className="service-card__image-wrap">
-              <img
-                className="service-card__image"
-                src={service.image}
-                alt={duplicate ? "" : service.imageAlt}
-                loading="eager"
-                decoding="async"
-              />
-            </span>
-            <span className="service-card__content">
-              <span className="service-card__title">{service.title}</span>
-              <span className="service-card__description">{service.description}</span>
-            </span>
-          </button>
-        </article>
+      {services.map((service, index) => (
+        <div
+          className="service-card__slot"
+          key={service.title}
+          style={{
+            "--card-enter-delay": duplicate ? "0ms" : `${index * 35}ms`,
+            "--card-enter-index": index,
+            "--slot-arc-x": duplicate ? "0vw" : `${72 + index * 8}vw`,
+            "--slot-arc-y": duplicate ? "0px" : `${18 - index * 4}px`,
+          }}
+        >
+          <article className="service-card">
+            <button
+              className="service-card__trigger"
+              type="button"
+              tabIndex={duplicate ? -1 : undefined}
+              aria-label={`View ${service.title} details`}
+              onClick={(event) => onSelect(service, event)}
+            >
+              <span className="service-card__image-wrap">
+                <img
+                  className="service-card__image"
+                  src={service.image}
+                  alt={duplicate ? "" : service.imageAlt}
+                  loading="eager"
+                  decoding="async"
+                />
+              </span>
+              <span className="service-card__content">
+                <span className="service-card__title">{service.title}</span>
+                <span className="service-card__description">
+                  {service.description}
+                </span>
+              </span>
+            </button>
+          </article>
+        </div>
       ))}
     </div>
   );
 }
 
-export default function Services() {
+export default function Services({ entered = true, includeAnchor = true }) {
   // Explicit Finite State Machine for Modal:
   // States: { status: "idle" } | { status: "open", service } | { status: "closing", service }
   const [modalState, setModalState] = useState({ status: "idle" });
-  const activeService = modalState.status !== "idle" ? modalState.service : null;
+  const activeService =
+    modalState.status !== "idle" ? modalState.service : null;
   const isClosing = modalState.status === "closing";
 
   const dialogRef = useRef(null);
@@ -114,6 +132,9 @@ export default function Services() {
   const originRectRef = useRef(null);
   const closeTimerRef = useRef(null);
   const afterCloseRef = useRef(null);
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   // Explicit Gesture State Machine:
   // States: 'idle' | 'pending_touch' | 'paused_mouse' | 'dragging'
@@ -155,7 +176,8 @@ export default function Services() {
 
     let offsetX = 0;
     const duration =
-      Number.parseFloat(window.getComputedStyle(track).animationDuration) * 1000 || 48000;
+      Number.parseFloat(window.getComputedStyle(track).animationDuration) *
+        1000 || 48000;
     const cycleWidth = track.scrollWidth / 4;
     const animation = track.getAnimations()[0];
     if (!animation) return;
@@ -182,7 +204,8 @@ export default function Services() {
 
   const handlePointerMove = (event) => {
     const gesture = gestureRef.current;
-    if (gesture.status === "idle" || gesture.pointerId !== event.pointerId) return;
+    if (gesture.status === "idle" || gesture.pointerId !== event.pointerId)
+      return;
 
     const deltaX = event.clientX - gesture.startX;
     const deltaY = event.clientY - gesture.startY;
@@ -204,7 +227,8 @@ export default function Services() {
     if (gesture.status !== "dragging") {
       if (gesture.status === "pending_touch") {
         const transform = window.getComputedStyle(gesture.track).transform;
-        gesture.offsetX = transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
+        gesture.offsetX =
+          transform === "none" ? 0 : new DOMMatrixReadOnly(transform).m41;
         gesture.track.style.animationPlayState = "paused";
       }
 
@@ -318,7 +342,7 @@ export default function Services() {
 
       if (event.key !== "Tab") return;
       const focusable = dialogRef.current?.querySelectorAll(
-        'a[href], button:not([disabled])',
+        "a[href], button:not([disabled])",
       );
       if (!focusable?.length) return;
 
@@ -327,7 +351,10 @@ export default function Services() {
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
-      } else if (event.shiftKey && document.activeElement === dialogRef.current) {
+      } else if (
+        event.shiftKey &&
+        document.activeElement === dialogRef.current
+      ) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -340,8 +367,127 @@ export default function Services() {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [activeService, isClosing]);
 
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!viewport || !track) return undefined;
+
+    const slots = Array.from(track.querySelectorAll(".service-card__slot"));
+    if (!slots.length) return undefined;
+
+    if (prefersReducedMotion) {
+      slots.forEach((slot) => {
+        slot.style.transform = "";
+      });
+      return undefined;
+    }
+
+    let metrics = {
+      viewportWidth: 0,
+      halfSpan: 1,
+      vpCenter: 0,
+      maxAngle: 22,
+      maxDepthZ: 95,
+      scaleDrop: 0.055,
+      restingCenters: [],
+    };
+
+    const getOffsetLeftInTrack = (element) => {
+      let x = 0;
+      let current = element;
+      while (current && current !== track) {
+        x += current.offsetLeft;
+        current = current.offsetParent;
+      }
+      return x;
+    };
+
+    const measure = () => {
+      const viewportWidth = viewport.clientWidth || window.innerWidth;
+      const isMobile = viewportWidth <= 700;
+      const isTablet = viewportWidth > 700 && viewportWidth <= 1024;
+      metrics = {
+        viewportWidth,
+        halfSpan: Math.max(viewportWidth * 0.5, 260),
+        vpCenter: viewportWidth / 2,
+        maxAngle: isMobile ? 18 : isTablet ? 27 : 36,
+        maxDepthZ: isMobile ? 52 : isTablet ? 105 : 165,
+        scaleDrop: isMobile ? 0.025 : isTablet ? 0.03 : 0.035,
+        restingCenters: slots.map(
+          (slot) => getOffsetLeftInTrack(slot) + slot.offsetWidth / 2,
+        ),
+      };
+    };
+
+    let lastTrackX = Number.NaN;
+    let lastViewportWidth = Number.NaN;
+    let rafId = 0;
+
+    const applyPanoramaTransforms = () => {
+      const transform = window.getComputedStyle(track).transform;
+      const trackX =
+        transform && transform !== "none"
+          ? new DOMMatrixReadOnly(transform).m41
+          : 0;
+
+      if (
+        trackX !== lastTrackX ||
+        metrics.viewportWidth !== lastViewportWidth
+      ) {
+        lastTrackX = trackX;
+        lastViewportWidth = metrics.viewportWidth;
+
+        const {
+          vpCenter,
+          halfSpan,
+          maxAngle,
+          maxDepthZ,
+          scaleDrop,
+          restingCenters,
+        } = metrics;
+
+        for (let i = 0; i < slots.length; i += 1) {
+          const cardCenter = trackX + restingCenters[i];
+          const rawNorm = (cardCenter - vpCenter) / halfSpan;
+          const norm = Math.max(-1.35, Math.min(1.35, rawNorm));
+          const normSq = norm * norm;
+          const rotateY = -norm * maxAngle;
+          const translateZ = maxDepthZ * normSq;
+          const scale = 1 - scaleDrop * Math.min(normSq, 1.35);
+
+          slots[i].style.transform =
+            `translate3d(0, 0, ${translateZ.toFixed(1)}px) rotateY(${rotateY.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        }
+      }
+
+      rafId = window.requestAnimationFrame(applyPanoramaTransforms);
+    };
+
+    measure();
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            measure();
+            lastViewportWidth = Number.NaN;
+          })
+        : null;
+    resizeObserver?.observe(viewport);
+    window.addEventListener("resize", measure, { passive: true });
+    rafId = window.requestAnimationFrame(applyPanoramaTransforms);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [prefersReducedMotion]);
+
   return (
-    <section className="services" id="services" aria-labelledby="services-title">
+    <section
+      className={`services${entered ? " services--entered" : ""}`}
+      id={includeAnchor ? "services" : undefined}
+      aria-labelledby="services-title"
+    >
       <div className="services__heading">
         <h2 className="services__title" id="services-title">
           SERVICES
@@ -349,6 +495,7 @@ export default function Services() {
       </div>
       <div
         className="services__viewport"
+        ref={viewportRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={endGesture}
@@ -360,87 +507,109 @@ export default function Services() {
           event.stopPropagation();
         }}
       >
-        <div className="services__track">
-          <ServiceCards onSelect={(service, event) => openService(service, event)} />
-          <ServiceCards duplicate onSelect={(service, event) => openService(service, event)} />
-          <ServiceCards duplicate onSelect={(service, event) => openService(service, event)} />
-          <ServiceCards duplicate onSelect={(service, event) => openService(service, event)} />
+        <div className="services__track" ref={trackRef}>
+          <ServiceCards
+            onSelect={(service, event) => openService(service, event)}
+          />
+          <ServiceCards
+            duplicate
+            onSelect={(service, event) => openService(service, event)}
+          />
+          <ServiceCards
+            duplicate
+            onSelect={(service, event) => openService(service, event)}
+          />
+          <ServiceCards
+            duplicate
+            onSelect={(service, event) => openService(service, event)}
+          />
         </div>
       </div>
-      {activeService && createPortal(
-        <div
-          className={`service-focus${isClosing ? " service-focus--closing" : ""}`}
-          onClick={() => closeService()}
-        >
-          <section
-            className="service-focus__dialog"
-            ref={dialogRef}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="service-focus-title"
-            tabIndex={-1}
-            onClick={(event) => event.stopPropagation()}
+      {activeService &&
+        createPortal(
+          <div
+            className={`service-focus${isClosing ? " service-focus--closing" : ""}`}
+            onClick={() => closeService()}
           >
-            <div className="service-focus__visual">
-              <img src={activeService.image} alt="" />
-              <span className="service-focus__index">
-                {String(services.indexOf(activeService) + 1).padStart(2, "0")} / 04
-              </span>
-            </div>
-            <div className="service-focus__details">
-              <button
-                className="service-focus__close"
-                type="button"
-                aria-label="Close service details"
-                onClick={() => closeService()}
-              >
-                <span aria-hidden="true">×</span>
-              </button>
-              <p className="service-focus__eyebrow">CODE BOOK / SERVICES</p>
-              <h3 className="service-focus__title" id="service-focus-title">
-                {activeService.title}
-              </h3>
-              <p className="service-focus__description">{activeService.detail}</p>
-              <h4 className="service-focus__label">CAPABILITIES</h4>
-              <ul className="service-focus__capabilities">
-                {activeService.capabilities.map((capability) => (
-                  <li key={capability}>{capability}</li>
-                ))}
-              </ul>
-              <p className="service-focus__solutions">
-                <span className="service-focus__label">TYPICAL SOLUTIONS</span>
-                {activeService.solutions}
-              </p>
-              <a
-                className="service-focus__cta"
-                href="#contact"
-                onClick={(event) => {
-                  event.preventDefault();
-                  closeService(() => {
-                    window.requestAnimationFrame(() => {
+            <section
+              className="service-focus__dialog"
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="service-focus-title"
+              tabIndex={-1}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="service-focus__visual">
+                <img src={activeService.image} alt="" />
+                <span className="service-focus__index">
+                  {String(services.indexOf(activeService) + 1).padStart(2, "0")}{" "}
+                  / 04
+                </span>
+              </div>
+              <div className="service-focus__details">
+                <button
+                  className="service-focus__close"
+                  type="button"
+                  aria-label="Close service details"
+                  onClick={() => closeService()}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+                <p className="service-focus__eyebrow">CODE BOOK / SERVICES</p>
+                <h3 className="service-focus__title" id="service-focus-title">
+                  {activeService.title}
+                </h3>
+                <p className="service-focus__description">
+                  {activeService.detail}
+                </p>
+                <h4 className="service-focus__label">CAPABILITIES</h4>
+                <ul className="service-focus__capabilities">
+                  {activeService.capabilities.map((capability) => (
+                    <li key={capability}>{capability}</li>
+                  ))}
+                </ul>
+                <p className="service-focus__solutions">
+                  <span className="service-focus__label">
+                    TYPICAL SOLUTIONS
+                  </span>
+                  {activeService.solutions}
+                </p>
+                <a
+                  className="service-focus__cta"
+                  href="#contact"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    closeService(() => {
                       window.requestAnimationFrame(() => {
-                        const contact = document.getElementById("contact");
-                        if (!contact) return;
+                        window.requestAnimationFrame(() => {
+                          const contact = document.getElementById("contact");
+                          if (!contact) return;
 
-                        contact.scrollIntoView({
-                          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                            ? "instant"
-                            : "smooth",
-                          block: "start",
+                          contact.scrollIntoView({
+                            behavior: window.matchMedia(
+                              "(prefers-reduced-motion: reduce)",
+                            ).matches
+                              ? "instant"
+                              : "smooth",
+                            block: "start",
+                          });
                         });
                       });
                     });
-                  });
-                }}
-              >
-                Discuss a Project{" "}
-                <CiLocationArrow1 className="services-detail-link__icon" aria-hidden="true" />
-              </a>
-            </div>
-          </section>
-        </div>,
-        document.body,
-      )}
+                  }}
+                >
+                  Discuss a Project{" "}
+                  <CiLocationArrow1
+                    className="services-detail-link__icon"
+                    aria-hidden="true"
+                  />
+                </a>
+              </div>
+            </section>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

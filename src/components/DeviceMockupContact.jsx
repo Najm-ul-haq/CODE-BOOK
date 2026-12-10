@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { CiLocationArrow1 } from "react-icons/ci";
+import usePrefersReducedMotion from "../hooks/usePrefersReducedMotion.js";
 import "./DeviceMockupContact.css";
 
 /* ─── Social Icon Vectors (Clean SVGs, background handled by CSS) ──────────── */
@@ -168,9 +169,268 @@ export default function DeviceMockupContact() {
   const [activeApp, setActiveApp] = useState(null);
   const [phoneSrcIndex, setPhoneSrcIndex] = useState(0);
   const [laptopSrcIndex, setLaptopSrcIndex] = useState(0);
+  const trackRef = useRef(null);
+  const stickyRef = useRef(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
 
   const phoneImg = PHONE_SOURCES[phoneSrcIndex];
   const laptopImg = LAPTOP_SOURCES[laptopSrcIndex];
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const sticky = stickyRef.current;
+    if (!track || !sticky) return undefined;
+
+    const clearScrubStyles = () => {
+      sticky.style.removeProperty("opacity");
+      sticky.style.removeProperty("pointer-events");
+      sticky.style.removeProperty("transform");
+      sticky.style.removeProperty("transform-origin");
+      sticky.style.removeProperty("transform");
+      track.querySelectorAll(".device-contact__phone-scaler, .device-contact__laptop-scaler").forEach((scaler) => {
+        scaler.style.removeProperty("transform");
+        scaler.style.removeProperty("will-change");
+      });
+      track.querySelectorAll(
+        ".device-contact__cs-view, .device-contact__phone-view, .device-contact__laptop-view",
+      ).forEach((view) => {
+        view.style.removeProperty("opacity");
+        view.style.removeProperty("visibility");
+        view.style.removeProperty("will-change");
+        view.style.removeProperty("transform");
+        view.style.removeProperty("transform-origin");
+      });
+      track.querySelectorAll(".device-contact__card").forEach((card) => {
+        card.style.removeProperty("transform");
+        card.style.removeProperty("opacity");
+        card.style.removeProperty("will-change");
+        card.style.removeProperty("pointer-events");
+      });
+      track.querySelectorAll(".device-contact__icon-btn").forEach((button) => {
+        button.style.removeProperty("transform");
+        button.style.removeProperty("opacity");
+        button.style.removeProperty("will-change");
+      });
+    };
+
+    if (prefersReducedMotion) {
+      clearScrubStyles();
+      return undefined;
+    }
+
+    let rafId = 0;
+    let isTicking = false;
+    let cachedElements = null;
+    let currentProgress = 0;
+
+    const cacheElements = () => {
+      const isMobile = window.innerWidth < 768;
+      const csView = track.querySelector(".device-contact__cs-view");
+      const laptopView = track.querySelector(".device-contact__laptop-view");
+      const phoneView = track.querySelector(".device-contact__phone-view");
+      const scaler = track.querySelector(
+        isMobile
+          ? ".device-contact__phone-scaler"
+          : ".device-contact__laptop-scaler",
+      );
+      const screen = track.querySelector(
+        isMobile
+          ? ".device-contact__phone-screen"
+          : ".device-contact__laptop-screen",
+      );
+      const card = track.querySelector(
+        isMobile
+          ? ".device-contact__phone-card"
+          : ".device-contact__laptop-card",
+      );
+      const buttons = card ? card.querySelectorAll(".device-contact__icon-btn") : [];
+      cachedElements = {
+        isMobile,
+        csView,
+        laptopView,
+        phoneView,
+        scaler,
+        screen,
+        card,
+        buttons,
+      };
+    };
+
+    const setStyleOnce = (element, property, value) => {
+      if (!element || element.style.getPropertyValue(property) === value) return;
+      element.style.setProperty(property, value);
+    };
+
+    cacheElements();
+
+    const clamp01 = (value) => Math.max(0, Math.min(1, value));
+    const easeInOut = (value) =>
+      value < 0.5
+        ? 4 * value * value * value
+        : 1 - Math.pow(-2 * value + 2, 3) / 2;
+    const easeOut = (value) => 1 - Math.pow(1 - value, 3);
+
+    const updateContactScrub = () => {
+      isTicking = false;
+      const scrollRange = Math.max(
+        track.offsetHeight - window.innerHeight,
+        1,
+      );
+      const trackTop = track.getBoundingClientRect().top;
+      const targetProgress = clamp01(-trackTop / scrollRange);
+      currentProgress += (targetProgress - currentProgress) * 0.14;
+      if (Math.abs(targetProgress - currentProgress) < 0.0005) {
+        currentProgress = targetProgress;
+      }
+      const progress = currentProgress;
+      const trackRect = track.getBoundingClientRect();
+      const isContactInView =
+        trackRect.top <= window.innerHeight && trackRect.bottom > 0;
+      sticky.style.opacity = "1";
+      sticky.style.pointerEvents = isContactInView ? "auto" : "none";
+      sticky.style.removeProperty("transform");
+      sticky.style.transformOrigin = "center center";
+
+      const {
+        csView,
+        laptopView,
+        phoneView,
+        scaler,
+        screen,
+        card,
+        buttons,
+      } = cachedElements || {};
+
+      if (!cachedElements || !scaler || !screen || !card) return;
+
+      const swapProgress = easeInOut(clamp01((progress - 0.50) / 0.12));
+      const showMockup = swapProgress >= 0.995;
+      const csEntryProgress = easeOut(
+        clamp01((window.innerHeight - trackRect.top) / (window.innerHeight * 0.58)),
+      );
+      const csTranslateY =
+        csEntryProgress >= 1 ? 0 : (1 - csEntryProgress) * window.innerHeight;
+
+      if (csView) {
+        setStyleOnce(csView, "opacity", showMockup ? "0" : "1");
+        setStyleOnce(csView, "visibility", showMockup ? "hidden" : "visible");
+        setStyleOnce(csView, "will-change", showMockup ? "auto" : "opacity");
+        setStyleOnce(
+          csView,
+          "transform",
+          showMockup
+            ? "translate3d(0, 0, 0)"
+            : `translate3d(0, ${csTranslateY.toFixed(1)}px, 0)`,
+        );
+        setStyleOnce(csView, "transform-origin", "center center");
+      }
+      if (laptopView) {
+        setStyleOnce(laptopView, "opacity", showMockup ? "1" : "0");
+        setStyleOnce(
+          laptopView,
+          "visibility",
+          showMockup ? "visible" : "hidden",
+        );
+      }
+      if (phoneView) {
+        setStyleOnce(phoneView, "opacity", showMockup ? "1" : "0");
+        setStyleOnce(
+          phoneView,
+          "visibility",
+          showMockup ? "visible" : "hidden",
+        );
+      }
+
+      const zoomProgress = easeInOut(clamp01((progress - 0.50) / 0.38));
+      const screenWidth = screen.offsetWidth;
+      const screenHeight = screen.offsetHeight;
+      const screenFillScale =
+        Math.max(
+          window.innerWidth / Math.max(screenWidth, 1),
+          window.innerHeight / Math.max(screenHeight, 1),
+        ) * 1.025;
+      const deviceScale =
+        progress >= 0.96
+          ? 1
+          : 1 + (screenFillScale - 1) * (1 - zoomProgress);
+
+      // One continuous bidirectional keyframe: tightly fill the device screen first,
+      // then reveal the bezel as the frame scales back to 1.
+      setStyleOnce(scaler, "transform", `scale(${deviceScale.toFixed(4)})`);
+      setStyleOnce(
+        scaler,
+        "will-change",
+        progress >= 0.88 ? "auto" : "transform",
+      );
+
+      const revealProgress = easeOut(clamp01((progress - 0.22) / 0.48));
+      const cardSettled = revealProgress >= 0.995;
+      setStyleOnce(card, "opacity", cardSettled ? "1" : revealProgress.toFixed(3));
+      const cardTransform = cardSettled
+        ? "translate3d(0, 0, 0) scale(1)"
+        : `translate3d(0, ${(8 * (1 - revealProgress)).toFixed(1)}px, 0) scale(${(0.92 + 0.08 * revealProgress).toFixed(4)})`;
+      setStyleOnce(card, "transform", cardTransform);
+      setStyleOnce(
+        card,
+        "will-change",
+        cardSettled ? "auto" : "transform, opacity",
+      );
+      setStyleOnce(
+        card,
+        "pointer-events",
+        revealProgress > 0.72 ? "auto" : "none",
+      );
+
+      buttons.forEach((button, index) => {
+        const stagger = index * 0.035;
+        const buttonProgress = easeOut(
+          clamp01((progress - 0.28 - stagger) / 0.42),
+        );
+        const buttonSettled = buttonProgress >= 0.995;
+        setStyleOnce(
+          button,
+          "opacity",
+          buttonSettled ? "1" : buttonProgress.toFixed(3),
+        );
+        const buttonTransform = buttonSettled
+          ? "translate3d(0, 0, 0) scale(1)"
+          : `translate3d(0, ${(-54 * (1 - buttonProgress)).toFixed(1)}px, 0) scale(${(0.82 + 0.18 * buttonProgress).toFixed(4)})`;
+        setStyleOnce(button, "transform", buttonTransform);
+        setStyleOnce(
+          button,
+          "will-change",
+          buttonSettled ? "auto" : "transform, opacity",
+        );
+      });
+
+      if (Math.abs(targetProgress - currentProgress) > 0.0005) {
+        scheduleUpdate();
+      } else {
+        currentProgress = targetProgress;
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (isTicking) return;
+      isTicking = true;
+      rafId = window.requestAnimationFrame(updateContactScrub);
+    };
+
+    const handleResize = () => {
+      cacheElements();
+      scheduleUpdate();
+    };
+
+    updateContactScrub();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", handleResize, { passive: true });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [prefersReducedMotion]);
 
   // Dismiss modal on Escape key
   useEffect(() => {
@@ -191,58 +451,75 @@ export default function DeviceMockupContact() {
   };
 
   return (
-    <section className="device-contact" id="contact" aria-label="Contact Section">
-      {/* Ambient background glow */}
-      <div className="device-contact__ambient" aria-hidden="true" />
+    <section
+      className="device-contact"
+      id="contact"
+      ref={trackRef}
+      aria-label="Contact Section"
+    >
+      <div className="device-contact__sticky" ref={stickyRef}>
+        {/* Ambient background glow */}
+        <div className="device-contact__ambient" aria-hidden="true" />
 
-      {/* ─────────────────────────────────────────────────────────────
-          1. MOBILE VIEW: Phone Mockup (< md breakpoint / < 768px)
-          ───────────────────────────────────────────────────────────── */}
-      <div className="device-contact__phone-view md:hidden">
-        <div className="device-contact__phone-scaler">
-          {/* Phone Photo Background */}
+        {/* ─────────────────────────────────────────────────────────────
+            1. MOBILE VIEW: Phone Mockup (< md breakpoint / < 768px)
+            ───────────────────────────────────────────────────────────── */}
+        <div className="device-contact__cs-view" aria-hidden="true">
           <img
-            src={phoneImg}
-            alt="Smartphone mockup with contact apps"
-            className="device-contact__phone-img"
+            className="device-contact__cs-img"
+            src="/Cs.jpg"
+            alt=""
             loading="eager"
             decoding="async"
-            onError={handlePhoneError}
           />
-
-          {/* Precision-mapped screen area inside phone mockup */}
-          <div className="device-contact__phone-screen">
-            <ContactCard
-              className="device-contact__phone-card"
-              onSelectApp={(app) => setActiveApp(app)}
-            />
-          </div>
         </div>
-      </div>
 
-      {/* ─────────────────────────────────────────────────────────────
-          2. DESKTOP VIEW: Fullscreen Laptop Mockup (>= md breakpoint)
-             Navbar removed inside screen - only Contact Card displayed!
-          ───────────────────────────────────────────────────────────── */}
-      <div className="device-contact__laptop-view hidden md:flex">
-        <div className="device-contact__laptop-frame">
-          {/* Scaler maintains 16:9 aspect ratio and fills screen edge-to-edge */}
-          <div className="device-contact__laptop-scaler">
+        <div className="device-contact__phone-view md:hidden">
+          <div className="device-contact__phone-scaler">
+            {/* Phone Photo Background */}
             <img
-              src={laptopImg}
-              alt="Laptop mockup with contact apps"
-              className="device-contact__laptop-img"
+              src={phoneImg}
+              alt="Smartphone mockup with contact apps"
+              className="device-contact__phone-img"
               loading="eager"
               decoding="async"
-              onError={handleLaptopError}
+              onError={handlePhoneError}
             />
 
-            {/* Laptop Screen Area: No inner navbar, Contact Us card centered */}
-            <div className="device-contact__laptop-screen">
+            {/* Precision-mapped screen area inside phone mockup */}
+            <div className="device-contact__phone-screen">
               <ContactCard
-                className="device-contact__laptop-card"
+                className="device-contact__phone-card"
                 onSelectApp={(app) => setActiveApp(app)}
               />
+            </div>
+          </div>
+        </div>
+
+        {/* ─────────────────────────────────────────────────────────────
+            2. DESKTOP VIEW: Fullscreen Laptop Mockup (>= md breakpoint)
+               Navbar removed inside screen - only Contact Card displayed!
+            ───────────────────────────────────────────────────────────── */}
+        <div className="device-contact__laptop-view hidden md:flex">
+          <div className="device-contact__laptop-frame">
+            {/* Scaler maintains 16:9 aspect ratio and fills screen edge-to-edge */}
+            <div className="device-contact__laptop-scaler">
+              <img
+                src={laptopImg}
+                alt="Laptop mockup with contact apps"
+                className="device-contact__laptop-img"
+                loading="eager"
+                decoding="async"
+                onError={handleLaptopError}
+              />
+
+              {/* Laptop Screen Area: No inner navbar, Contact Us card centered */}
+              <div className="device-contact__laptop-screen">
+                <ContactCard
+                  className="device-contact__laptop-card"
+                  onSelectApp={(app) => setActiveApp(app)}
+                />
+              </div>
             </div>
           </div>
         </div>

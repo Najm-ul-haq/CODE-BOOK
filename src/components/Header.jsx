@@ -20,7 +20,17 @@ export default function Header() {
     } else if (link.to?.hash) {
       const el = document.getElementById(link.to.hash.slice(1));
       if (el) {
-        el.scrollIntoView({ behavior: "smooth" });
+        if (link.to.hash === "#contact") {
+          window.requestAnimationFrame(() => {
+            const rect = el.getBoundingClientRect();
+            const top = window.scrollY + rect.top;
+            const settledOffset =
+              top + Math.max(el.offsetHeight - window.innerHeight, 0);
+            window.scrollTo({ top: settledOffset, behavior: "instant" });
+          });
+        } else {
+          el.scrollIntoView({ behavior: "smooth" });
+        }
       }
     }
   };

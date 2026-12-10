@@ -32,7 +32,11 @@ src/
 ```
 
 The app uses React Router for client-side navigation. Its routes are `/`,
-`/products`, `/projects/next-station`, and `/projects/zaroorat`. The previous
+`/products`, `/projects/lightning`, `/projects/next-station`, and
+`/projects/zaroorat`. Product content is centralized in `src/data/projects.js`
+and sorted newest-first by each entry's `createdAt` date. Add a creation date
+when adding a product to place it automatically in the listing. Lightning's
+release URL is configured in the `repositoryUrl` field in that file. The previous
 `.html` project URLs redirect to their new routes. Vercel rewrites direct
 requests for app routes to `index.html`; other static hosts need an equivalent
 SPA fallback. Pages are lazy-loaded with `Suspense`, and page-specific state

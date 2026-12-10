@@ -1,18 +1,17 @@
 import React, { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CiLocationArrow1 } from "react-icons/ci";
+import { FaGithub } from "react-icons/fa";
 import { projects } from "../data/projects.js";
+import usePrefersReducedMotion from "../hooks/usePrefersReducedMotion.js";
 import "./ProductsPage.css";
-
-if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger);
-}
 
 const clearTransitionClones = () => {
   if (typeof document === "undefined") return;
-  document.querySelectorAll(".project-transition-clone").forEach((el) => el.remove());
+  document
+    .querySelectorAll(".project-transition-clone")
+    .forEach((el) => el.remove());
 };
 
 /* ─── Interactive Showcase Project Card ─────────────────────────────────────── */
@@ -20,7 +19,8 @@ function ProjectCard({ project }) {
   const isLive = project.status === "Live";
   const navigate = useNavigate();
   const isTouchDevice =
-    window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+    window.matchMedia("(pointer: coarse)").matches ||
+    navigator.maxTouchPoints > 0;
 
   const openProject = (event) => {
     event.preventDefault();
@@ -37,7 +37,11 @@ function ProjectCard({ project }) {
       const bounds = cardImage.getBoundingClientRect();
       sessionStorage.setItem(
         "project-card-transition",
-        JSON.stringify({ projectId: project.id, rect: bounds.toJSON(), src: project.image })
+        JSON.stringify({
+          projectId: project.id,
+          rect: bounds.toJSON(),
+          src: project.image,
+        }),
       );
 
       const clone = cardImage.cloneNode();
@@ -49,37 +53,45 @@ function ProjectCard({ project }) {
         top: `${bounds.top}px`,
         width: `${bounds.width}px`,
         height: `${bounds.height}px`,
-        borderRadius: getComputedStyle(cardImage.parentElement).borderRadius || "0",
+        borderRadius:
+          getComputedStyle(cardImage.parentElement).borderRadius || "0",
         objectFit: "cover",
         pointerEvents: "none",
       });
       document.body.appendChild(clone);
 
-      gsap.timeline({
-        defaults: { ease: "expo.inOut" },
-        onComplete: () => {
-          navigate(destination);
-          window.requestAnimationFrame(() => {
+      gsap
+        .timeline({
+          defaults: { ease: "expo.inOut" },
+          onComplete: () => {
+            navigate(destination);
             window.requestAnimationFrame(() => {
-              clearTransitionClones();
+              window.requestAnimationFrame(() => {
+                clearTransitionClones();
+              });
             });
-          });
-        },
-      }).to(clone, {
-        left: 0,
-        top: 0,
-        width: window.innerWidth,
-        height: window.innerHeight,
-        borderRadius: 0,
-        duration: 0.75,
-        opacity: 0.99,
-      }, 0).to(clone, {
-        scale: 1.012,
-        duration: 0.18,
-        ease: "power1.out",
-        yoyo: true,
-        repeat: 1,
-      });
+          },
+        })
+        .to(
+          clone,
+          {
+            left: 0,
+            top: 0,
+            width: window.innerWidth,
+            height: window.innerHeight,
+            borderRadius: 0,
+            duration: 0.75,
+            opacity: 0.99,
+          },
+          0,
+        )
+        .to(clone, {
+          scale: 1.012,
+          duration: 0.18,
+          ease: "power1.out",
+          yoyo: true,
+          repeat: 1,
+        });
       return;
     }
 
@@ -106,9 +118,12 @@ function ProjectCard({ project }) {
         <div className="project-card-image__container">
           <img
             src={project.image}
-            alt={project.name}
+            alt={project.alt || project.name}
             className="project-card__img"
-            style={{ viewTransitionName: `project-image-${project.id}` }}
+            style={{
+              viewTransitionName: `project-image-${project.id}`,
+              objectFit: project.cardImageFit || "cover",
+            }}
             loading="eager"
             decoding="async"
           />
@@ -120,7 +135,9 @@ function ProjectCard({ project }) {
           <span className="project-card__status-pill">
             <span
               className={`project-card__status-dot ${
-                isLive ? "project-card__status-dot--live" : "project-card__status-dot--dev"
+                isLive
+                  ? "project-card__status-dot--live"
+                  : "project-card__status-dot--dev"
               }`}
             />
             {project.status}
@@ -153,11 +170,14 @@ function ProjectDetail({ project, onBack }) {
 
   return (
     <main className="project-detail">
-      <section className="project-detail__hero" aria-labelledby="project-detail-title">
+      <section
+        className="project-detail__hero"
+        aria-labelledby="project-detail-title"
+      >
         <img
           className="project-detail__image"
           src={project.image}
-          alt={project.name}
+          alt={project.alt || project.name}
           style={{ viewTransitionName: `project-image-${project.id}` }}
           loading="eager"
         />
@@ -168,7 +188,9 @@ function ProjectDetail({ project, onBack }) {
             {project.status}
           </p>
           <h1 id="project-detail-title">{project.name}</h1>
-          {project.tagline && <p className="project-detail__tagline">{project.tagline}</p>}
+          {project.tagline && (
+            <p className="project-detail__tagline">{project.tagline}</p>
+          )}
         </div>
         <button
           className="project-detail__back"
@@ -186,34 +208,77 @@ function ProjectDetail({ project, onBack }) {
           <p className="project-detail__description">{project.description}</p>
         </div>
 
-        <div className="project-detail__information">
-          <article className="project-detail__block">
-            <p className="project-detail__eyebrow">THE CHALLENGE</p>
-            <p>{project.problem}</p>
-          </article>
-          <article className="project-detail__block">
-            <p className="project-detail__eyebrow">WHAT IT BRINGS TOGETHER</p>
-            <ul>
-              {project.features.map((feature) => (
-                <li key={feature}>{feature}</li>
-              ))}
-            </ul>
-          </article>
-          <article className="project-detail__block project-detail__block--status">
-            <p className="project-detail__eyebrow">CURRENT STATUS</p>
-            <p>{project.status}</p>
-            {project.liveUrl && (
+        {project.repositoryUrl !== undefined && (
+          <section
+            className="project-detail__repository"
+            aria-labelledby="repository-title"
+          >
+            <div>
+              <p className="project-detail__eyebrow">GITHUB PROJECT</p>
+              <h2 id="repository-title">Get {project.name}</h2>
+              <p>Explore the project and access its repository on GitHub.</p>
+            </div>
+            {project.repositoryUrl ? (
               <a
-                className="project-detail__live-link"
-                href={project.liveUrl}
+                className="project-detail__github-link"
+                href={project.repositoryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label={`Explore ${project.name} on GitHub (opens in a new tab)`}
               >
-                Visit Next Station{" "}
-                <CiLocationArrow1 className="project-detail__arrow-icon" aria-hidden="true" />
+                <FaGithub aria-hidden="true" />
+                View on GitHub
               </a>
+            ) : (
+              <button
+                className="project-detail__github-link"
+                type="button"
+                disabled
+                aria-describedby="repository-link-status"
+              >
+                <FaGithub aria-hidden="true" />
+                View on GitHub
+              </button>
             )}
-          </article>
+            {!project.repositoryUrl && (
+              <p
+                className="project-detail__repository-status"
+                id="repository-link-status"
+              >
+                The repository link will be available here once configured.
+              </p>
+            )}
+          </section>
+        )}
+
+        <div className="project-detail__information">
+          {project.detailSections.map((section) => (
+            <article className="project-detail__block" key={section.eyebrow}>
+              <p className="project-detail__eyebrow">{section.eyebrow}</p>
+              {section.text && <p>{section.text}</p>}
+              {section.items && (
+                <ul>
+                  {section.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              )}
+              {section.link && (
+                <a
+                  className="project-detail__live-link"
+                  href={section.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Visit {project.name}{" "}
+                  <CiLocationArrow1
+                    className="project-detail__arrow-icon"
+                    aria-hidden="true"
+                  />
+                </a>
+              )}
+            </article>
+          ))}
         </div>
       </section>
 
@@ -228,9 +293,10 @@ function ProjectDetail({ project, onBack }) {
 export default function ProductsPage() {
   const { projectId } = useParams();
   const navigate = useNavigate();
-  const galleryRef = useRef(null);
-  const gridRef = useRef(null);
-  const isExpandingRef = useRef(false);
+  const trackRef = useRef(null);
+  const stickyRef = useRef(null);
+  const panelRefs = useRef([]);
+  const prefersReducedMotion = usePrefersReducedMotion();
   const activeProject = projects.find((p) => p.id === projectId);
 
   // Global browser history / popstate cleanup for transition clones
@@ -253,180 +319,270 @@ export default function ProductsPage() {
     if (document.body) document.body.scrollTop = 0;
   }, [projectId]);
 
-  // Master Lusion-inspired 3D curved split-panel expansion animation
-  const runExpansionAnimation = () => {
-    if (!gridRef.current || isExpandingRef.current) return;
-    isExpandingRef.current = true;
-
-    const leftPanel = gridRef.current.querySelector(".project-panel-wrapper--left");
-    const rightPanel = gridRef.current.querySelector(".project-panel-wrapper--right");
-    const cardImages = gridRef.current.querySelectorAll(".project-card-image");
-    const cardTags = gridRef.current.querySelectorAll(".project-card__tag-wrap");
-    const cardBodies = gridRef.current.querySelectorAll(".project-card-body");
-    const headerTitle = document.querySelector(".projects-header__title");
-
-    const tl = gsap.timeline({
-      defaults: { ease: "power3.out" },
-      onComplete: () => {
-        isExpandingRef.current = false;
-      },
-    });
-
-    if (headerTitle) {
-      tl.fromTo(
-        headerTitle,
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: 0.6, clearProps: "transform,opacity" },
-        0
-      );
-    }
-
-    // Left Panel: starts curved inward on Y axis with horizontal tuck and backward Z depth
-    if (leftPanel) {
-      tl.fromTo(
-        leftPanel,
-        {
-          x: -75,
-          y: 20,
-          z: -90,
-          rotateY: 22,
-          rotateX: 4,
-          scale: 0.88,
-          opacity: 0,
-          transformPerspective: 1400,
-          transformOrigin: "right center",
-          force3D: true,
-        },
-        {
-          x: 0,
-          y: 0,
-          z: 0,
-          rotateY: 0,
-          rotateX: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 1.15,
-          clearProps: "transform,opacity",
-        },
-        0.05
-      );
-    }
-
-    // Right Panel: starts mirrored curved inward on Y axis with horizontal tuck and backward Z depth
-    if (rightPanel) {
-      tl.fromTo(
-        rightPanel,
-        {
-          x: 75,
-          y: 20,
-          z: -90,
-          rotateY: -22,
-          rotateX: 4,
-          scale: 0.88,
-          opacity: 0,
-          transformPerspective: 1400,
-          transformOrigin: "left center",
-          force3D: true,
-        },
-        {
-          x: 0,
-          y: 0,
-          z: 0,
-          rotateY: 0,
-          rotateX: 0,
-          scale: 1,
-          opacity: 1,
-          duration: 1.15,
-          clearProps: "transform,opacity",
-        },
-        0.12
-      );
-    }
-
-    // Synchronized information reveal
-    if (cardImages && cardImages.length) {
-      tl.fromTo(
-        cardImages,
-        { opacity: 0.82, scale: 1.04 },
-        { opacity: 1, scale: 1, duration: 0.9, stagger: 0.08, ease: "power2.out", clearProps: "all" },
-        0.15
-      );
-    }
-
-    if (cardTags && cardTags.length) {
-      tl.fromTo(
-        cardTags,
-        { opacity: 0, y: -10 },
-        { opacity: 1, y: 0, duration: 0.5, stagger: 0.08, ease: "power2.out", clearProps: "all" },
-        0.28
-      );
-    }
-
-    if (cardBodies && cardBodies.length) {
-      tl.fromTo(
-        cardBodies,
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.7, stagger: 0.1, ease: "power2.out", clearProps: "all" },
-        0.32
-      );
-    }
-  };
-
-  // Run on mount and on scroll
+  // Scroll-scrubbed sticky 3D fly-through animation (2 boxes per appearance on desktop, 1 on mobile)
   useEffect(() => {
-    if (activeProject || !gridRef.current) return;
+    if (activeProject) return undefined;
 
-    const prefersReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const track = trackRef.current;
+    const sticky = stickyRef.current;
+    const panels = panelRefs.current.filter(Boolean);
+    if (!track || !sticky || !panels.length) return undefined;
+
+    const clearPanelStyles = () => {
+      track.style.removeProperty("--fly-groups");
+      panels.forEach((panel) => {
+        panel.style.gridColumn = "";
+        panel.style.gridRow = "";
+        panel.style.transform = "";
+        panel.style.opacity = "";
+        panel.style.zIndex = "";
+        panel.style.pointerEvents = "";
+        panel.style.removeProperty("--panel-dim");
+      });
+    };
 
     if (prefersReducedMotion) {
-      return;
+      clearPanelStyles();
+      return undefined;
     }
 
-    const ctx = gsap.context(() => {
-      // Trigger via ScrollTrigger when section comes into view
-      ScrollTrigger.create({
-        trigger: galleryRef.current || gridRef.current,
-        start: "top 85%",
-        onEnter: () => runExpansionAnimation(),
-        once: true,
+    let rafId = 0;
+    let isTicking = false;
+    let snapTimer = 0;
+    let wheelSnapTimer = 0;
+    let isSnapping = false;
+
+    const getGroupPosition = () => {
+      const isMobile = window.innerWidth <= 820;
+      const groupSize = isMobile ? 1 : 2;
+      const totalGroups = Math.ceil(panels.length / groupSize);
+      const totalTransitions = Math.max(totalGroups - 1, 1);
+      const trackRect = track.getBoundingClientRect();
+      const scrollRange = Math.max(
+        track.offsetHeight - sticky.offsetHeight,
+        1,
+      );
+      const rawProgress = Math.max(
+        0,
+        Math.min(1, -trackRect.top / scrollRange),
+      );
+
+      return {
+        totalGroups,
+        totalTransitions,
+        activeGroup:
+          totalGroups > 1
+            ? Math.round(rawProgress * totalTransitions)
+            : 0,
+      };
+    };
+
+    const snapToGroup = (groupIndex, behavior = "smooth") => {
+      const { totalGroups, totalTransitions } = getGroupPosition();
+      const clampedGroup = Math.max(
+        0,
+        Math.min(totalGroups - 1, groupIndex),
+      );
+      const trackTop =
+        window.scrollY + track.getBoundingClientRect().top;
+      const scrollRange = Math.max(
+        track.offsetHeight - sticky.offsetHeight,
+        0,
+      );
+      const ratio =
+        totalGroups > 1 ? clampedGroup / totalTransitions : 0;
+
+      isSnapping = true;
+      window.scrollTo({
+        top: trackTop + scrollRange * ratio,
+        behavior,
       });
 
-      // Immediate play if already in view
-      const rect = (galleryRef.current || gridRef.current)?.getBoundingClientRect();
-      if (rect && rect.top < window.innerHeight && rect.bottom > 0) {
-        runExpansionAnimation();
+      window.clearTimeout(wheelSnapTimer);
+      wheelSnapTimer = window.setTimeout(() => {
+        isSnapping = false;
+      }, 650);
+    };
+
+    const snapToNearestGroup = () => {
+      if (isSnapping) return;
+      const { activeGroup } = getGroupPosition();
+      snapToGroup(activeGroup);
+    };
+
+    const updateFlyThrough = () => {
+      isTicking = false;
+      const isMobile = window.innerWidth <= 820;
+      const groupSize = isMobile ? 1 : 2;
+      const totalGroups = Math.ceil(panels.length / groupSize);
+      const totalTransitions = Math.max(totalGroups - 1, 1);
+      track.style.setProperty("--fly-groups", String(totalGroups));
+
+      const trackRect = track.getBoundingClientRect();
+      const scrollRange = Math.max(track.offsetHeight - sticky.offsetHeight, 1);
+      const rawProgress = Math.max(
+        0,
+        Math.min(1, -trackRect.top / scrollRange),
+      );
+      const activeFloat = totalGroups > 1 ? rawProgress * totalTransitions : 0;
+      const peekShift = sticky.clientHeight < 740 ? 88 : 112;
+
+      for (let i = 0; i < panels.length; i += 1) {
+        const panel = panels[i];
+        const groupIndex = Math.floor(i / groupSize);
+        const colIndex = isMobile ? 1 : (i % 2) + 1;
+        panel.style.gridRow = "1";
+        panel.style.gridColumn = String(colIndex);
+
+        const delta = groupIndex - activeFloat;
+
+        let scale;
+        let translateY;
+        let translateZ;
+        let opacity;
+        let dim = 0;
+
+        if (delta >= 0) {
+          if (delta <= 1) {
+            // Incoming boxes: peek slightly above active row, scale 0.86 -> 1, move forward on Z
+            scale = 1 - 0.14 * delta;
+            translateY = -peekShift * delta;
+            translateZ = -140 * delta;
+            opacity = delta <= 0.42 ? 1 : 1 - 0.25 * ((delta - 0.42) / 0.58);
+          } else if (delta <= 1.55) {
+            const fadeT = (delta - 1) / 0.55;
+            scale = 0.86 - 0.08 * fadeT;
+            translateY = -(peekShift + 24 * fadeT);
+            translateZ = -140 - 90 * fadeT;
+            opacity = 0.75 * (1 - fadeT);
+          } else {
+            scale = 0.78;
+            translateY = -(peekShift + 24);
+            translateZ = -230;
+            opacity = 0;
+          }
+        } else {
+          // Outgoing active boxes yield: recede, scale down to ~0.92, dim, and fade out cleanly
+          const u = Math.min(1, -delta);
+          scale = 1 - 0.08 * u;
+          translateY = 24 * u;
+          translateZ = -180 * u;
+          opacity = Math.max(0, 1 - u / 0.75);
+          dim = 0.65 * u;
+        }
+
+        panel.style.transform = `translate3d(0, ${translateY.toFixed(1)}px, ${translateZ.toFixed(1)}px) scale(${scale.toFixed(4)})`;
+        panel.style.opacity = opacity.toFixed(3);
+        panel.style.zIndex = String(Math.round(250 + translateZ));
+        panel.style.pointerEvents = Math.abs(delta) < 0.48 ? "auto" : "none";
+        panel.style.setProperty("--panel-dim", dim.toFixed(3));
       }
-    }, galleryRef);
+    };
 
-    return () => ctx.revert();
-  }, [activeProject]);
+    const scheduleUpdate = () => {
+      if (isTicking) return;
+      isTicking = true;
+      rafId = window.requestAnimationFrame(updateFlyThrough);
+    };
 
-  // Interactive 3D Perspective Mouse Parallax (Signature Lusion Polish)
-  const handleMouseMove = (e) => {
-    if (!gridRef.current || isExpandingRef.current) return;
-    const rect = galleryRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const xPercent = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
-    const yPercent = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+    const handleScroll = () => {
+      scheduleUpdate();
+      if (isSnapping) return;
 
-    gsap.to(gridRef.current, {
-      rotateY: xPercent * 6,
-      rotateX: -yPercent * 6,
-      duration: 0.6,
-      ease: "power1.out",
-      transformPerspective: 1400,
-    });
-  };
+      window.clearTimeout(snapTimer);
+      snapTimer = window.setTimeout(() => {
+        const trackRect = track.getBoundingClientRect();
+        const stickyRect = sticky.getBoundingClientRect();
+        const isInsideTrack =
+          trackRect.top <= 2 &&
+          trackRect.bottom >= stickyRect.height - 2;
+        if (isInsideTrack) snapToNearestGroup();
+      }, 160);
+    };
 
-  const handleMouseLeave = () => {
-    if (!gridRef.current) return;
-    gsap.to(gridRef.current, {
-      rotateY: 0,
-      rotateX: 0,
-      duration: 0.8,
-      ease: "power2.out",
+    const handleWheel = (event) => {
+      if (event.ctrlKey || event.metaKey || isSnapping) return;
+
+      const trackRect = track.getBoundingClientRect();
+      const stickyRect = sticky.getBoundingClientRect();
+      const isInsideTrack =
+        trackRect.top <= 2 &&
+        trackRect.bottom >= stickyRect.height - 2;
+      if (!isInsideTrack || Math.abs(event.deltaY) < 1) return;
+
+      const { activeGroup, totalGroups } = getGroupPosition();
+      const direction = event.deltaY > 0 ? 1 : -1;
+      const targetGroup = activeGroup + direction;
+
+      if (targetGroup < 0 || targetGroup >= totalGroups) return;
+
+      event.preventDefault();
+      snapToGroup(targetGroup);
+      window.clearTimeout(snapTimer);
+    };
+
+    const handleKeyDown = (event) => {
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement
+      ) return;
+
+      const nextKeys = ["ArrowDown", "PageDown", " "];
+      const previousKeys = ["ArrowUp", "PageUp"];
+      if (!nextKeys.includes(event.key) && !previousKeys.includes(event.key)) {
+        return;
+      }
+
+      const trackRect = track.getBoundingClientRect();
+      const stickyRect = sticky.getBoundingClientRect();
+      const isInsideTrack =
+        trackRect.top <= 2 &&
+        trackRect.bottom >= stickyRect.height - 2;
+      if (!isInsideTrack) return;
+
+      const { activeGroup, totalGroups } = getGroupPosition();
+      const direction = nextKeys.includes(event.key) ? 1 : -1;
+      const targetGroup = activeGroup + direction;
+      if (targetGroup < 0 || targetGroup >= totalGroups) return;
+
+      event.preventDefault();
+      snapToGroup(targetGroup);
+    };
+
+    updateFlyThrough();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("wheel", handleWheel, { passive: false });
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(snapTimer);
+      window.clearTimeout(wheelSnapTimer);
+      window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("wheel", handleWheel);
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }, [activeProject, prefersReducedMotion]);
+
+  const scrollToProject = (index) => {
+    if (prefersReducedMotion || !trackRef.current || !stickyRef.current) return;
+    const groupSize = window.innerWidth <= 820 ? 1 : 2;
+    const totalGroups = Math.ceil(projects.length / groupSize);
+    const totalTransitions = Math.max(totalGroups - 1, 1);
+    const groupIndex = Math.floor(index / groupSize);
+    const trackTop =
+      window.scrollY + trackRef.current.getBoundingClientRect().top;
+    const scrollRange = Math.max(
+      trackRef.current.offsetHeight - stickyRef.current.offsetHeight,
+      0,
+    );
+    const ratio = totalGroups > 1 ? groupIndex / totalTransitions : 0;
+    window.scrollTo({
+      top: trackTop + scrollRange * ratio,
+      behavior: "instant",
     });
   };
 
@@ -441,10 +597,11 @@ export default function ProductsPage() {
 
   const handleBack = () => {
     const transition = JSON.parse(
-      sessionStorage.getItem("project-card-transition") || "null"
+      sessionStorage.getItem("project-card-transition") || "null",
     );
     const isTouchDevice =
-      window.matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+      window.matchMedia("(pointer: coarse)").matches ||
+      navigator.maxTouchPoints > 0;
 
     if (isTouchDevice && transition?.rect) {
       const detailImage = document.querySelector(".project-detail__image");
@@ -472,29 +629,36 @@ export default function ProductsPage() {
       });
       document.body.appendChild(clone);
 
-      gsap.timeline({
-        defaults: { ease: "expo.inOut" },
-        onStart: () => {
-          navigate("/products");
-        },
-        onComplete: () => {
-          window.requestAnimationFrame(() => {
-            clearTransitionClones();
-            sessionStorage.removeItem("project-card-transition");
-          });
-        },
-      }).to(clone, {
-        left: transition.rect.left,
-        top: transition.rect.top,
-        width: transition.rect.width,
-        height: transition.rect.height,
-        borderRadius: "1.25rem",
-        duration: 0.75,
-      }, 0).to(clone, {
-        opacity: 0.96,
-        duration: 0.12,
-        ease: "power1.out",
-      });
+      gsap
+        .timeline({
+          defaults: { ease: "expo.inOut" },
+          onStart: () => {
+            navigate("/products");
+          },
+          onComplete: () => {
+            window.requestAnimationFrame(() => {
+              clearTransitionClones();
+              sessionStorage.removeItem("project-card-transition");
+            });
+          },
+        })
+        .to(
+          clone,
+          {
+            left: transition.rect.left,
+            top: transition.rect.top,
+            width: transition.rect.width,
+            height: transition.rect.height,
+            borderRadius: "1.25rem",
+            duration: 0.75,
+          },
+          0,
+        )
+        .to(clone, {
+          opacity: 0.96,
+          duration: 0.12,
+          ease: "power1.out",
+        });
       return;
     }
 
@@ -518,40 +682,38 @@ export default function ProductsPage() {
       {/* Background ambient lighting */}
       <div className="projects-page__ambient" aria-hidden="true" />
 
-      <section
-        className="projects-gallery"
-        ref={galleryRef}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-      >
-        {/* Header */}
-        <header className="projects-header">
-          <div className="projects-header__top">
-            <h1 className="projects-header__title">PRODUCTS</h1>
-            <button
-              type="button"
-              className="projects-header__expand-trigger"
-              onClick={runExpansionAnimation}
-              aria-label="Replay 3D expanding panel animation"
-            >
-              <span className="projects-header__expand-dot" />
-              <span>3D EXPAND</span>
-            </button>
-          </div>
-        </header>
+      <section className="projects-gallery">
+        <div
+          className="projects-flythrough-track"
+          ref={trackRef}
+          style={{ "--fly-groups": Math.ceil(projects.length / 2) }}
+        >
+          <div className="projects-flythrough-sticky" ref={stickyRef}>
+            {/* Header */}
+            <header className="projects-header">
+              <div className="projects-header__top">
+                <h1 className="projects-header__title">PRODUCTS</h1>
+              </div>
+            </header>
 
-        {/* 2-Column Responsive Showcase Grid */}
-        <div className="projects-grid" ref={gridRef}>
-          {projects.map((project, index) => (
-            <div
-              className={`project-panel-wrapper project-panel-wrapper--${
-                index % 2 === 0 ? "left" : "right"
-              } project-panel-wrapper--${project.id}`}
-              key={project.id}
-            >
-              <ProjectCard project={project} />
+            {/* Scroll-Scrubbed 3D Fly-Through Showcase */}
+            <div className="projects-flythrough-stage-wrap">
+              <div className="projects-grid projects-flythrough-stage">
+                {projects.map((project, index) => (
+                  <div
+                    className={`project-panel-wrapper project-panel-wrapper--${project.id}`}
+                    key={project.id}
+                    ref={(el) => {
+                      panelRefs.current[index] = el;
+                    }}
+                    onFocus={() => scrollToProject(index)}
+                  >
+                    <ProjectCard project={project} />
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          </div>
         </div>
       </section>
 

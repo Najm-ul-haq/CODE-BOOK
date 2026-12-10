@@ -1,0 +1,106 @@
+/* ─── Homepage Scroll-Driven Hero -> Services Liquid Transition ─── */
+
+.hero-services-stage {
+  position: relative;
+  width: 100%;
+  height: 500vh;
+  height: 500dvh;
+  background: #050505;
+}
+
+.hero-services-sticky {
+  position: sticky;
+  top: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* Base layer: Hero */
+.hero-services-sticky > .hero {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Rising atmospheric darkness veil (soft feathered gradient -> solid dark) */
+.hero-curtain {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 170%;
+  background: linear-gradient(
+    to bottom,
+    rgb(5 5 5 / 0%) 0,
+    rgb(5 5 5 / 24%) 16%,
+    rgb(5 5 5 / 58%) 27%,
+    rgb(5 5 5 / 88%) 36%,
+    #050505 44%,
+    #050505 100%
+  );
+  transform: translate3d(0, var(--curtain-y, 60%), 0);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Top layer inside sticky: Services settles over the dark curtain */
+.hero-services-sticky > .services {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: transparent;
+  pointer-events: none;
+}
+
+.hero-services-sticky > .services.services--entered {
+  pointer-events: auto;
+}
+
+/* Scroll target for #services links: lands right where Services is fully settled */
+.services-anchor {
+  position: absolute;
+  bottom: 100vh;
+  bottom: 100dvh;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-services-stage {
+    height: auto;
+  }
+
+  .hero-services-sticky {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+
+  .hero-services-sticky > .hero {
+    position: relative;
+    inset: auto;
+  }
+
+  .hero-curtain {
+    display: none;
+  }
+
+  .hero-services-sticky > .services {
+    position: relative;
+    inset: auto;
+    background: #050505;
+    pointer-events: auto;
+  }
+
+  .services-anchor {
+    top: 100vh;
+    top: 100dvh;
+    bottom: auto;
+  }
+}
